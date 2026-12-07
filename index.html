@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Уроки.Про — Сервис репетитора</title>
-    <!-- Иконка вкладки (логотип) -->
+    <!-- Иконка вкладки -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234f46e5'/><path d='M30 30h40v40H30z' fill='white'/><path d='M40 40h20v20H40z' fill='%234f46e5'/></svg>">
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
     <style>
+        /* Стили для карточек */
         .student-card {
             background: var(--card-bg); border: 1px solid var(--border-color);
             border-radius: 16px; padding: 20px; transition: all 0.2s; height: 100%;
@@ -25,11 +26,13 @@
             font-size: 1.2rem; font-weight: bold; margin-bottom: 15px;
         }
         
+        /* Поиск */
         .search-box { position: relative; margin-bottom: 20px; }
         .search-box i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 1.2rem; }
         .search-box input { padding-left: 45px; border-radius: 12px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text-color); height: 50px; font-size: 1.1rem; }
         .search-box input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
 
+        /* Виджет "На сегодня" */
         .today-widget {
             background: linear-gradient(135deg, #4f46e5, #4338ca);
             border-radius: 16px; padding: 20px; color: white; margin-bottom: 25px;
@@ -43,14 +46,93 @@
         }
         .today-item:hover { background: rgba(255, 255, 255, 0.25); }
         .today-time { font-weight: 700; font-size: 1.1rem; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 6px; }
+
+        /* СТИЛИ ДЛЯ ТИТУЛЬНОЙ СТРАНИЦЫ (ЛЕНДИНГ) */
+        .landing-page {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+            display: flex; align-items: center; justify-content: center; flex-direction: column;
+            text-align: center; padding: 20px;
+        }
+        .landing-title {
+            font-size: 4rem; font-weight: 800;
+            background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+        .landing-subtitle {
+            font-size: 1.3rem; color: #64748b; max-width: 600px; margin: 0 auto 40px auto; line-height: 1.6;
+        }
+        .feature-card {
+            background: white; border-radius: 16px; padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05); height: 100%;
+            transition: transform 0.3s;
+        }
+        .feature-card:hover { transform: translateY(-5px); }
+        .feature-icon {
+            font-size: 2.5rem; color: #4f46e5; margin-bottom: 15px;
+        }
+        .btn-start {
+            background: linear-gradient(135deg, #4f46e5, #4338ca);
+            color: white; border: none; border-radius: 12px;
+            padding: 18px 50px; font-size: 1.3rem; font-weight: 600;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+            transition: all 0.3s; margin-top: 20px;
+        }
+        .btn-start:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(79, 70, 229, 0.4); color: white;}
     </style>
 </head>
 <body>
 
 <div id="toast-container"></div>
 
-<!-- АВТОРИЗАЦИЯ -->
-<div class="auth-screen" id="authScreen">
+<!-- ================= ТИТУЛЬНАЯ СТРАНИЦА ================= -->
+<div class="landing-page" id="landingPage">
+    <div class="container">
+        <h1 class="landing-title"><i class="bi bi-journal-bookmark-fill"></i> Уроки.Про</div></h1>
+        <p class="landing-subtitle">
+            Простой и удобный сервис для частного репетитора.<br>
+            Учет учеников, расписание занятий и автоматический подсчет долгов в одном месте.
+        </p>
+
+        <!-- Преимущества -->
+        <div class="row g-4 justify-content-center mb-5">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="bi bi-people-fill feature-icon"></i>
+                    <h5 class="fw-bold">Ученики в порядке</h5>
+                    <p class="text-muted small mb-0">Все контакты и ставки собраны в одном месте. Умный поиск поможет найти нужного человека за секунду.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="bi bi-calendar-check-fill feature-icon"></i>
+                    <h5 class="fw-bold">Никаких забытых уроков</h5>
+                    <p class="text-muted small mb-0">Назначайте занятия и сразу видьте расписание на сегодня на главном экране.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="bi bi-cash-coin feature-icon"></i>
+                    <h5 class="fw-bold">Финансы под контролем</h5>
+                    <p class="text-muted small mb-0">Система сама посчитает, кто и сколько вам должен. Забудьте о бумажных блокнотах.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Кнопка входа -->
+        <button class="btn-start" onclick="goToLogin()">
+            Войти в личный кабинет <i class="bi bi-arrow-right ms-2"></i>
+        </button>
+        
+        <div class="mt-5 text-muted small">
+            <i class="bi bi-shield-check"></i> Данные хранятся в защищенной базе данных SQLite прямо в вашем браузере
+        </div>
+    </div>
+</div>
+
+<!-- ================= АВТОРИЗАЦИЯ ================= -->
+<div class="auth-screen" id="authScreen" style="display: none;">
     <div class="auth-card" id="loginBox">
         <div class="text-center mb-4"><i class="bi bi-journal-bookmark-fill text-primary" style="font-size: 3rem;"></i></div>
         <h2 class="auth-title">Вход в систему</h2>
@@ -58,6 +140,9 @@
         <div class="mb-4"><label class="form-label text-muted small fw-bold">Пароль</label><input type="password" class="form-control" id="loginPass" placeholder="••••••••"></div>
         <button class="btn-auth mb-3" onclick="login()">Войти</button>
         <div class="text-center small text-muted">Нет аккаунта? <span class="toggle-link" onclick="showRegister()">Зарегистрироваться</span></div>
+        <div class="text-center mt-3">
+            <span class="toggle-link" onclick="goToLanding()"><i class="bi bi-arrow-left"></i> На главную</span>
+        </div>
     </div>
     <div class="auth-card" id="registerBox" style="display: none;">
         <div class="text-center mb-4"><i class="bi bi-person-plus-fill text-primary" style="font-size: 3rem;"></i></div>
@@ -66,10 +151,13 @@
         <div class="mb-4"><label class="form-label text-muted small fw-bold">Пароль</label><input type="password" class="form-control" id="regPass" placeholder="Минимум 4 символа"></div>
         <button class="btn-auth mb-3" onclick="register()">Создать аккаунт</button>
         <div class="text-center small text-muted">Уже есть аккаунт? <span class="toggle-link" onclick="showLogin()">Войти</span></div>
+        <div class="text-center mt-3">
+            <span class="toggle-link" onclick="goToLanding()"><i class="bi bi-arrow-left"></i> На главную</span>
+        </div>
     </div>
 </div>
 
-<!-- ГЛАВНАЯ СТРАНИЦА -->
+<!-- ================= ГЛАВНАЯ СТРАНИЦА (КАБИНЕТ) ================= -->
 <div class="container app-container" id="mainWorkspace">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="h3 fw-bold mb-0"><i class="bi bi-journal-bookmark-fill text-primary"></i> Здравствуйте, <span id="userNameDisplay" style="color: var(--primary-color);">Репетитор</span>!</h2>
@@ -154,6 +242,17 @@
 <script>
     let db;
 
+    // Навигация между экранами
+    function goToLogin() {
+        document.getElementById('landingPage').style.display = 'none';
+        document.getElementById('authScreen').style.display = 'flex';
+    }
+    
+    function goToLanding() {
+        document.getElementById('authScreen').style.display = 'none';
+        document.getElementById('landingPage').style.display = 'flex';
+    }
+
     // Тема
     function toggleTheme() {
         const body = document.body;
@@ -185,7 +284,10 @@
     // Авторизация
     window.onload = function() {
         const currentUser = localStorage.getItem('currentUser');
-        if (currentUser) showApp(currentUser);
+        if (currentUser) {
+            document.getElementById('landingPage').style.display = 'none';
+            showApp(currentUser);
+        }
     };
 
     function showRegister() { document.getElementById('loginBox').style.display = 'none'; document.getElementById('registerBox').style.display = 'block'; }
@@ -215,13 +317,14 @@
 
     function logout() {
         localStorage.removeItem('currentUser'); 
-        document.getElementById('authScreen').style.display = 'flex'; 
         document.getElementById('mainWorkspace').style.display = 'none';
+        document.getElementById('authScreen').style.display = 'flex'; 
         document.getElementById('loginName').value = '';
         document.getElementById('loginPass').value = ''; showLogin();
     }
 
     function showApp(username) {
+        document.getElementById('landingPage').style.display = 'none';
         document.getElementById('authScreen').style.display = 'none';
         document.getElementById('mainWorkspace').style.display = 'block';
         document.getElementById('userNameDisplay').innerText = username;
@@ -245,7 +348,6 @@
 
     function saveDB() { const data = db.export(); localStorage.setItem('sqlite_db_new', JSON.stringify(Array.from(data))); }
 
-    // УЧЕНИКИ
     function addStudent() {
         const name = document.getElementById('studentName').value;
         const subject = document.getElementById('studentSubject').value;
@@ -262,7 +364,6 @@
         saveDB(); renderAll(); showToast('Ученик удален', 'success');
     }
 
-    // ЗАНЯТИЯ И ОПЛАТА
     function addLesson() {
         const studentId = document.getElementById('lessonStudent').value;
         const dateTime = document.getElementById('lessonDate').value;
