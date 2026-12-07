@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Уроки.Про — Сервис репетитора</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+    <style>
+        .student-card {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 20px; transition: all 0.2s; height: 100%;
+            display: flex; flex-direction: column;
+        }
+        .student-card:hover { box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-color: var(--primary-color); }
+        .student-avatar {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; font-weight: bold; margin-bottom: 15px;
+        }
+        
+        .search-box { position: relative; margin-bottom: 20px; }
+        .search-box i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 1.2rem; }
+        .search-box input { padding-left: 45px; border-radius: 12px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text-color); height: 50px; font-size: 1.1rem; }
+        .search-box input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+
+        /* Стили для виджета "На сегодня" */
+        .today-widget {
+            background: linear-gradient(135deg, #4f46e5, #4338ca);
+            border-radius: 16px; padding: 20px; color: white; margin-bottom: 25px;
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3);
+        }
+        .today-item {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px; padding: 10px 15px; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: background 0.2s;
+        }
+        .today-item:hover { background: rgba(255, 255, 255, 0.25); }
+        .today-time { font-weight: 700; font-size: 1.1rem; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- АВТОРИЗАЦИЯ -->
+<div class="auth-screen" id="authScreen">
+    <div class="auth-card" id="loginBox">
+        <div class="text-center mb-4"><i class="bi bi-journal-bookmark-fill text-primary" style="font-size: 3rem;"></i></div>
+        <h2 class="auth-title">Вход в систему</h2>
+        <div class="mb-3"><label class="form-label text-muted small fw-bold">Логин</label><input type="text" class="form-control" id="loginName" placeholder="Ваше имя"></div>
+        <div class="mb-4"><label class="form-label text-muted small fw-bold">Пароль</label><input type="password" class="form-control" id="loginPass" placeholder="••••••••"></div>
+        <button class="btn-auth mb-3" onclick="login()">Войти</button>
+        <div class="text-center small text-muted">Нет аккаунта? <span class="toggle-link" onclick="showRegister()">Зарегистрироваться</span></div>
+    </div>
+    <div class="auth-card" id="registerBox" style="display: none;">
+        <div class="text-center mb-4"><i class="bi bi-person-plus-fill text-primary" style="font-size: 3rem;"></i></div>
+        <h2 class="auth-title">Регистрация</h2>
+        <div class="mb-3"><label class="form-label text-muted small fw-bold">Ваше имя (Логин)</label><input type="text" class="form-control" id="regName" placeholder="Придумайте логин"></div>
+        <div class="mb-4"><label class="form-label text-muted small fw-bold">Пароль</label><input type="password" class="form-control" id="regPass" placeholder="Минимум 4 символа"></div>
+        <button class="btn-auth mb-3" onclick="register()">Создать аккаунт</button>
+        <div class="text-center small text-muted">Уже есть аккаунт? <span class="toggle-link" onclick="showLogin()">Войти</span></div>
+    </div>
+</div>
+
+<!-- ГЛАВНАЯ СТРАНИЦА -->
+<div class="container app-container" id="mainWorkspace">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h3 fw-bold mb-0"><i class="bi bi-journal-bookmark-fill text-primary"></i> Здравствуйте, <span id="userNameDisplay" style="color: var(--primary-color);">Репетитор</span>!</h2>
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-moon-stars-fill theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Переключить тему"></i>
+            <button class="btn btn-outline-danger btn-sm" onclick="logout()"><i class="bi bi-box-arrow-left"></i> Выйти</button>
+        </div>
+    </div>
+
+    <!-- ВИДЖЕТ РАСПИСАНИЕ НА СЕГОДНЯ -->
+    <div class="today-widget" id="todayWidget" style="display: none;">
+        <h5 class="fw-bold mb-3"><i class="bi bi-calendar2-check"></i> Расписание на сегодня</h5>
+        <div id="todayList"></div>
+    </div>
+
+    <!-- СТАТИСТИКА -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="stat-card"><div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people-fill"></i></div><div><div class="stat-value" id="statStudents">0</div><div class="stat-label">Всего учеников</div></div></div></div>
+        <div class="col-md-4"><div class="stat-card"><div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-calendar-check-fill"></i></div><div><div class="stat-value" id="statLessons">0</div><div class="stat-label">Занятий на неделе</div></div></div></div>
+        <div class="col-md-4"><div class="stat-card"><div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-cash-stack"></i></div><div><div class="stat-value" id="statDebt">0 ₽</div><div class="stat-label">Ожидается оплат</div></div></div></div>
+    </div>
+
+    <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="students-tab" data-bs-toggle="tab" data-bs-target="#students" type="button" role="tab"><i class="bi bi-people-fill"></i> Ученики</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button" role="tab"><i class="bi bi-wallet2"></i> Оплата и расписание</button></li>
+    </ul>
+
+    <div class="tab-content" id="mainTabsContent">
+        
+        <div class="tab-pane fade show active" id="students" role="tabpanel">
+            <div class="card card-custom mt-3">
+                <div class="card-header-custom"><i class="bi bi-person-plus-fill text-primary"></i> Добавить нового ученика</div>
+                <div class="card-body-custom">
+                    <div class="row g-3">
+                        <div class="col-md-4"><input type="text" class="form-control" id="studentName" placeholder="ФИО ученика"></div>
+                        <div class="col-md-3"><input type="text" class="form-control" id="studentSubject" placeholder="Предмет"></div>
+                        <div class="col-md-3"><input type="number" class="form-control" id="studentRate" placeholder="Ставка (руб/час)"></div>
+                        <div class="col-md-2"><button class="btn btn-primary-custom w-100" onclick="addStudent()">Добавить</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-box mt-4">
+                <i class="bi bi-search"></i>
+                <input type="text" id="searchInput" class="form-control" placeholder="Поиск по имени или предмету..." oninput="renderAll()">
+            </div>
+
+            <div class="row g-4 mt-2" id="studentsGrid"></div>
+        </div>
+
+        <div class="tab-pane fade" id="payments" role="tabpanel">
+            <div class="card card-custom mt-3">
+                <div class="card-header-custom"><i class="bi bi-calendar-plus-fill text-primary"></i> Назначить занятие</div>
+                <div class="card-body-custom">
+                    <div class="row g-3">
+                        <div class="col-md-5"><select class="form-select" id="lessonStudent"></select></div>
+                        <div class="col-md-5"><input type="datetime-local" class="form-control" id="lessonDate"></div>
+                        <div class="col-md-2"><button class="btn btn-primary-custom w-100" onclick="addLesson()">В план</button></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="debt-alert mt-3" id="totalDebtAlert"><i class="bi bi-exclamation-triangle-fill fs-3"></i> <span id="totalDebtText">Общий долг: 0 руб.</span></div>
+            
+            <div class="card card-custom">
+                <div class="card-header-custom"><i class="bi bi-cash-coin text-primary"></i> Финансовый учет</div>
+                <div class="table-responsive">
+                    <table class="table table-custom mb-0">
+                        <thead><tr><th>Ученик</th><th>Дата занятия</th><th>Сумма</th><th>Статус</th><th class="text-end">Действие</th></tr></thead>
+                        <tbody id="paymentsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let db;
+
+    // Тема
+    function toggleTheme() {
+        const body = document.body;
+        const icon = document.getElementById('themeToggle');
+        if (body.getAttribute('data-theme') === 'dark') {
+            body.removeAttribute('data-theme'); icon.className = 'bi bi-moon-stars-fill theme-toggle';
+            localStorage.setItem('theme', 'light');
+        } else {
+            body.setAttribute('data-theme', 'dark'); icon.className = 'bi bi-sun-fill theme-toggle';
+            localStorage.setItem('theme', 'dark');
+        }
+    }
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.setAttribute('data-theme', 'dark'); document.getElementById('themeToggle').className = 'bi bi-sun-fill theme-toggle';
+    }
+
+    // Уведомления
+    function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `custom-toast ${type}`;
+        let icon = type === 'error' ? 'bi-exclamation-circle-fill' : 'bi-check-circle-fill';
+        toast.innerHTML = `<i class="bi ${icon}"></i><div>${message}</div>`;
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3500);
+    }
+
+    // Авторизация
+    window.onload = function() {
+        const currentUser = localStorage.getItem('currentUser');
+        if (currentUser) showApp(currentUser);
+    };
+
+    function showRegister() { document.getElementById('loginBox').style.display = 'none'; document.getElementById('registerBox').style.display = 'block'; }
+    function showLogin() { document.getElementById('registerBox').style.display = 'none'; document.getElementById('loginBox').style.display = 'block'; }
+
+    function register() {
+        const name = document.getElementById('regName').value.trim();
+        const pass = document.getElementById('regPass').value;
+        if (!name || pass.length < 4) return showToast('Введите логин и пароль (минимум 4 символа)!', 'error');
+        let users = JSON.parse(localStorage.getItem('users')) || {};
+        if (users[name]) return showToast('Пользователь с таким именем уже существует!', 'error');
+        users[name] = pass; localStorage.setItem('users', JSON.stringify(users)); localStorage.setItem('currentUser', name);
+        showToast('Регистрация успешна!', 'success');
+        setTimeout(() => showApp(name), 1000);
+    }
+
+    function login() {
+        const name = document.getElementById('loginName').value.trim();
+        const pass = document.getElementById('loginPass').value;
+        let users = JSON.parse(localStorage.getItem('users')) || {};
+        if (users[name] && users[name] === pass) {
+            localStorage.setItem('currentUser', name); showApp(name);
+        } else {
+            showToast('Неверный логин или пароль!', 'error');
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('currentUser'); 
+        document.getElementById('authScreen').style.display = 'flex'; 
+        document.getElementById('mainWorkspace').style.display = 'none';
+        document.getElementById('loginName').value = '';
+        document.getElementById('loginPass').value = ''; showLogin();
+    }
+
+    function showApp(username) {
+        document.getElementById('authScreen').style.display = 'none';
+        document.getElementById('mainWorkspace').style.display = 'block';
+        document.getElementById('userNameDisplay').innerText = username;
+        renderAll();
+    }
+
+    // БАЗА ДАННЫХ
+    initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}` }).then(function(SQL) {
+        const savedDb = localStorage.getItem('sqlite_db_new');
+        if (savedDb) {
+            const u8 = new Uint8Array(JSON.parse(savedDb)); db = new SQL.Database(u8);
+        } else {
+            db = new SQL.Database();
+            db.run(`
+                CREATE TABLE students (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, subject TEXT, rate INTEGER);
+                CREATE TABLE lessons (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER, date_time TEXT, is_paid INTEGER);
+            `);
+        }
+        renderAll();
+    });
+
+    function saveDB() { const data = db.export(); localStorage.setItem('sqlite_db_new', JSON.stringify(Array.from(data))); }
+
+    // УЧЕНИКИ
+    function addStudent() {
+        const name = document.getElementById('studentName').value;
+        const subject = document.getElementById('studentSubject').value;
+        const rate = document.getElementById('studentRate').value;
+        if (!name || !rate) return showToast('Заполните имя и ставку!', 'error');
+        db.run(`INSERT INTO students (name, subject, rate) VALUES (?, ?, ?)`, [name, subject, Number(rate)]);
+        saveDB(); renderAll(); showToast('Ученик добавлен', 'success');
+        document.getElementById('studentName').value = ''; document.getElementById('studentSubject').value = ''; document.getElementById('studentRate').value = '';
+    }
+
+    function deleteStudent(id) {
+        if (!confirm('Удалить ученика и все его данные?')) return;
+        db.run(`DELETE FROM students WHERE id = ?`, [id]); db.run(`DELETE FROM lessons WHERE student_id = ?`, [id]);
+        saveDB(); renderAll(); showToast('Ученик удален', 'success');
+    }
+
+    // ЗАНЯТИЯ И ОПЛАТА
+    function addLesson() {
+        const studentId = document.getElementById('lessonStudent').value;
+        const dateTime = document.getElementById('lessonDate').value;
+        if (!studentId || !dateTime) return showToast('Выберите ученика и время!', 'error');
+        db.run(`INSERT INTO lessons (student_id, date_time, is_paid) VALUES (?, ?, 0)`, [Number(studentId), dateTime]);
+        saveDB(); renderAll(); showToast('Занятие добавлено', 'success'); document.getElementById('lessonDate').value = '';
+    }
+
+    function togglePay(id, currentStatus) {
+        const newStatus = currentStatus ? 0 : 1;
+        db.run(`UPDATE lessons SET is_paid = ? WHERE id = ?`, [newStatus, id]);
+        saveDB(); renderAll(); if(newStatus === 1) showToast('Оплата принята', 'success');
+    }
+
+    // ОТРИСОВКА
+    function renderAll() {
+        if(!db) return;
+
+        const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+        const grid = document.getElementById('studentsGrid'); grid.innerHTML = '';
+        
+        const studentsRes = db.exec("SELECT * FROM students");
+        let allStudents = [];
+        if (studentsRes.length > 0) allStudents = studentsRes[0].values;
+
+        let filteredStudents = allStudents.filter(row => {
+            const name = row[1].toLowerCase();
+            const subject = (row[2] || '').toLowerCase();
+            return name.includes(searchQuery) || subject.includes(searchQuery);
+        });
+
+        if (filteredStudents.length > 0) {
+            filteredStudents.forEach(row => {
+                const initials = row[1].split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
+                grid.innerHTML += `
+                    <div class="col-md-4 col-sm-6">
+                        <div class="student-card">
+                            <div class="student-avatar">${initials}</div>
+                            <h5 class="fw-bold mb-1">${row[1]}</h5>
+                            <div class="text-muted small mb-2">${row[2] || 'Предмет не указан'}</div>
+                            <div class="fw-bold text-primary mb-3">${row[3]} ₽/час</div>
+                            <div class="mt-auto d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${row[0]})"><i class="bi bi-trash3"></i> Удалить</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        } else if (allStudents.length > 0) {
+            grid.innerHTML = `<div class="col-12 text-center text-muted py-5"><i class="bi bi-search fs-1 mb-2 d-block"></i> По запросу «${searchQuery}» ничего не найдено.</div>`;
+        } else {
+            grid.innerHTML = `<div class="col-12 text-center text-muted py-5">Учеников пока нет. Добавьте первого!</div>`;
+        }
+
+        const select = document.getElementById('lessonStudent'); select.innerHTML = '<option value="">Выберите ученика...</option>';
+        allStudents.forEach(row => { select.innerHTML += `<option value="${row[0]}">${row[1]} (${row[2] || 'предмет не указан'})</option>`; });
+
+        const pTbody = document.getElementById('paymentsTableBody'); pTbody.innerHTML = '';
+        const lessonsRes = db.exec(`SELECT lessons.id, students.name, lessons.date_time, lessons.is_paid, students.rate 
+                                    FROM lessons JOIN students ON lessons.student_id = students.id 
+                                    ORDER BY lessons.date_time DESC`);
+        let totalDebt = 0; let allLessons = []; let weeklyCount = 0;
+        const now = new Date();
+        
+        // Начало и конец текущей недели
+        const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay() + 1)); startOfWeek.setHours(0,0,0,0);
+        const endOfWeek = new Date(startOfWeek); endOfWeek.setDate(endOfWeek.getDate() + 6); endOfWeek.setHours(23,59,59,999);
+
+        // Данные для виджета "Сегодня"
+        let todayLessonsHtml = '';
+        const todayStr = new Date().toDateString();
+
+        if (lessonsRes.length > 0) {
+            allLessons = lessonsRes[0].values;
+            allLessons.forEach(row => {
+                const lId = row[0], sName = row[1], dateTime = row[2], isPaid = row[3], rate = row[4];
+                const formattedDate = dateTime.replace('T', ' в ');
+                const lessonDate = new Date(dateTime);
+                
+                if (!isPaid) totalDebt += rate;
+                if (lessonDate >= startOfWeek && lessonDate <= endOfWeek) weeklyCount++;
+
+                // Формируем виджет "На сегодня"
+                if (lessonDate.toDateString() === todayStr) {
+                    const timeStr = dateTime.split('T')[1];
+                    todayLessonsHtml += `
+                        <div class="today-item">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="today-time">${timeStr}</span>
+                                <span class="fw-bold fs-5">${sName}</span>
+                            </div>
+                            <span class="badge ${isPaid ? 'bg-success' : 'bg-warning text-dark'}">${isPaid ? 'Оплачено' : 'Ожидает оплаты'}</span>
+                        </div>
+                    `;
+                }
+
+                pTbody.innerHTML += `<tr>
+                    <td>${sName}</td>
+                    <td>${formattedDate}</td>
+                    <td><strong>${rate} ₽</strong></td>
+                    <td>${isPaid ? '<span class="text-success fw-semibold">Оплачено</span>' : '<span class="text-danger fw-semibold">Ожидает оплаты</span>'}</td>
+                    <td class="text-end"><button class="btn btn-sm ${isPaid ? 'btn-outline-secondary' : 'btn-success-custom'} py-1 px-3" onclick="togglePay(${lId}, ${isPaid})">${isPaid ? 'Отменить' : 'Принять оплату'}</button></td>
+                </tr>`;
+            });
+        } else {
+            pTbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Нет данных для отображения.</td></tr>`;
+        }
+
+        // Включаем виджет, если есть занятия на сегодня
+        const todayWidget = document.getElementById('todayWidget');
+        const todayList = document.getElementById('todayList');
+        if (todayLessonsHtml) {
+            todayWidget.style.display = 'block';
+            todayList.innerHTML = todayLessonsHtml;
+        } else {
+            todayWidget.style.display = 'none';
+        }
+
+        document.getElementById('statStudents').innerText = allStudents.length;
+        document.getElementById('statLessons').innerText = weeklyCount;
+        document.getElementById('statDebt').innerText = totalDebt + ' ₽';
+        document.getElementById('totalDebtText').innerText = `Общий долг: ${totalDebt} руб.`;
+    }
+</script>
+
+</body>
+</html>
